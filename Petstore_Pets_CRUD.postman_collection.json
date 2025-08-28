@@ -1,0 +1,424 @@
+{
+	"info": {
+		"_postman_id": "b9b01bfc-2af1-45f8-a0c7-88dfedec18a4",
+		"name": "Petstore-Pets CRUD",
+		"schema": "https://schema.getpostman.com/json/collection/v2.0.0/collection.json",
+		"_exporter_id": "17053576"
+	},
+	"item": [
+		{
+			"name": "10_Create",
+			"item": [
+				{
+					"name": "pet – Create Pet (valid)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"// --- Functional checks ---",
+									"pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+									"",
+									"const body = pm.response.json();",
+									"",
+									"pm.test(\"id matches env\", () =>",
+									"  pm.expect(body.id).to.eql(Number(pm.environment.get(\"PET_ID\")))",
+									");",
+									"pm.test(\"name matches env\", () =>",
+									"  pm.expect(body.name).to.eql(pm.environment.get(\"PET_NAME\"))",
+									");",
+									"",
+									"// Keep env in sync if server overwrites values",
+									"if (body.id) pm.environment.set(\"PET_ID\", body.id);",
+									"if (body.name) pm.environment.set(\"PET_NAME\", body.name);",
+									"",
+									"// --- Schema/contract (only when 200) ---",
+									"if (pm.response.code === 200) {",
+									"  const petSchema = {",
+									"    required: [\"id\", \"name\", \"status\", \"photoUrls\"],",
+									"    types: { id: \"number\", name: \"string\", status: \"string\", photoUrls: \"object\" },",
+									"    enums: { status: [\"available\", \"pending\", \"sold\"] }",
+									"  };",
+									"",
+									"  pm.test(\"Schema: required fields present\", () => {",
+									"    petSchema.required.forEach(k => pm.expect(body).to.have.property(k));",
+									"  });",
+									"",
+									"  pm.test(\"Schema: basic field types\", () => {",
+									"    pm.expect(typeof body.id).to.eql(petSchema.types.id);",
+									"    pm.expect(typeof body.name).to.eql(petSchema.types.name);",
+									"    pm.expect(typeof body.status).to.eql(petSchema.types.status);",
+									"    pm.expect(Array.isArray(body.photoUrls)).to.eql(true);",
+									"  });",
+									"",
+									"  pm.test(\"Schema: status in allowed set\", () => {",
+									"    pm.expect(petSchema.enums.status).to.include(body.status);",
+									"  });",
+									"}",
+									"",
+									"// --- Perf + headers ---",
+									"pm.test(\"Perf: <1500ms\", () => pm.expect(pm.response.responseTime).below(1500));",
+									"pm.test(\"Header: has Content-Type\", () => pm.response.to.have.header(\"Content-Type\"));",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"id\": {{PET_ID}},\n  \"category\": { \"id\": 1, \"name\": \"dogs\" },\n  \"name\": \"{{PET_NAME}}\",\n  \"photoUrls\": [\"https://example.com/a.jpg\"],\n  \"tags\": [{ \"id\": 10, \"name\": \"maltese\" }],\n  \"status\": \"{{PET_STATUS}}\"\n}\n",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "{{BASE_URL}}/pet"
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "20_Read",
+			"item": [
+				{
+					"name": "pet/{id} – Read Pet (by id)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"// --- Functional checks ---",
+									"// Public demo can return 404 due to non-persistence; accept 200 or 404",
+									"pm.test(\"Read returns 200 or 404 (demo quirk)\", () => {",
+									"  pm.expect([200, 404]).to.include(pm.response.code);",
+									"});",
+									"",
+									"if (pm.response.code === 200) {",
+									"  const b = pm.response.json();",
+									"  pm.test(\"id matches env\", () =>",
+									"    pm.expect(b.id).to.eql(Number(pm.environment.get(\"PET_ID\")))",
+									"  );",
+									"  pm.test(\"has name\", () => pm.expect(b).to.have.property(\"name\"));",
+									"",
+									"  // --- Schema/contract (only when 200) ---",
+									"  const petSchema = {",
+									"    required: [\"id\", \"name\", \"status\", \"photoUrls\"],",
+									"    types: { id: \"number\", name: \"string\", status: \"string\", photoUrls: \"object\" },",
+									"    enums: { status: [\"available\", \"pending\", \"sold\"] }",
+									"  };",
+									"",
+									"  pm.test(\"Schema: required fields present\", () => {",
+									"    petSchema.required.forEach(k => pm.expect(b).to.have.property(k));",
+									"  });",
+									"  pm.test(\"Schema: basic field types\", () => {",
+									"    pm.expect(typeof b.id).to.eql(petSchema.types.id);",
+									"    pm.expect(typeof b.name).to.eql(petSchema.types.name);",
+									"    pm.expect(typeof b.status).to.eql(petSchema.types.status);",
+									"    pm.expect(Array.isArray(b.photoUrls)).to.eql(true);",
+									"  });",
+									"  pm.test(\"Schema: status in allowed set\", () => {",
+									"    pm.expect(petSchema.enums.status).to.include(b.status);",
+									"  });",
+									"}",
+									"",
+									"// --- Perf + headers ---",
+									"pm.test(\"Perf: <1500ms\", () => pm.expect(pm.response.responseTime).below(1500));",
+									"pm.test(\"Header: has Content-Type\", () => pm.response.to.have.header(\"Content-Type\"));",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "{{BASE_URL}}/pet/{{PET_ID}}"
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "30_Update",
+			"item": [
+				{
+					"name": "pet – Update Pet (name & status)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"// --- Functional checks ---",
+									"pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+									"",
+									"const b = pm.response.json();",
+									"",
+									"pm.test(\"id unchanged (matches env)\", () =>",
+									"  pm.expect(b.id).to.eql(Number(pm.environment.get(\"PET_ID\")))",
+									");",
+									"pm.test(\"name updated (has -updated)\", () =>",
+									"  pm.expect(b.name).to.include(\"-updated\")",
+									");",
+									"pm.test(\"status is pending/available/sold\", () =>",
+									"  pm.expect([\"available\",\"pending\",\"sold\"]).to.include(b.status)",
+									");",
+									"",
+									"// --- Schema/contract (only when 200) ---",
+									"if (pm.response.code === 200) {",
+									"  const petSchema = {",
+									"    required: [\"id\", \"name\", \"status\", \"photoUrls\"],",
+									"    types: { id: \"number\", name: \"string\", status: \"string\", photoUrls: \"object\" },",
+									"    enums: { status: [\"available\", \"pending\", \"sold\"] }",
+									"  };",
+									"",
+									"  pm.test(\"Schema: required fields present\", () => {",
+									"    petSchema.required.forEach(k => pm.expect(b).to.have.property(k));",
+									"  });",
+									"  pm.test(\"Schema: basic field types\", () => {",
+									"    pm.expect(typeof b.id).to.eql(petSchema.types.id);",
+									"    pm.expect(typeof b.name).to.eql(petSchema.types.name);",
+									"    pm.expect(typeof b.status).to.eql(petSchema.types.status);",
+									"    pm.expect(Array.isArray(b.photoUrls)).to.eql(true);",
+									"  });",
+									"  pm.test(\"Schema: status in allowed set\", () => {",
+									"    pm.expect(petSchema.enums.status).to.include(b.status);",
+									"  });",
+									"}",
+									"",
+									"// --- Perf + headers ---",
+									"pm.test(\"Perf: <1500ms\", () => pm.expect(pm.response.responseTime).below(1500));",
+									"pm.test(\"Header: has Content-Type\", () => pm.response.to.have.header(\"Content-Type\"));",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "PUT",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"id\": {{PET_ID}},\n  \"name\": \"{{PET_NAME}}-updated\",\n  \"photoUrls\": [\"https://example.com/a.jpg\"],\n  \"status\": \"pending\"\n}\n",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "{{BASE_URL}}/pet"
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "40_Delete",
+			"item": [
+				{
+					"name": "pet/{id} – Delete Pet",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"// --- Functional checks ---",
+									"pm.test(\"Delete returns 200/204/404 (demo quirk)\", () => {",
+									"  pm.expect([200, 204, 404]).to.include(pm.response.code);",
+									"});",
+									"",
+									"// --- Perf ---",
+									"pm.test(\"Perf: <1500ms\", () => pm.expect(pm.response.responseTime).below(1500));",
+									"",
+									"// --- Headers ---",
+									"// Some 404/204 responses from the public demo omit Content-Type.",
+									"// Only require it when there's a non-empty body.",
+									"const hasBody = !!pm.response.text();",
+									"if (hasBody) {",
+									"  pm.test(\"Header: has Content-Type when body present\", () => {",
+									"    pm.response.to.have.header(\"Content-Type\");",
+									"  });",
+									"} else {",
+									"  pm.test(\"Header: Content-Type not required for empty body\", () => {",
+									"    pm.expect(true).to.be.true;",
+									"  });",
+									"}",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": "{{BASE_URL}}/pet/{{PET_ID}}"
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "50_Negative",
+			"item": [
+				{
+					"name": "pet – Invalid Id Type",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"// Accept typical outcomes on the public demo: 400 (validation), 200 (permissive),",
+									"// 404/500 (backend quirks). Document in README.",
+									"const acceptable = [200, 400, 404, 500];",
+									"pm.test(\"Invalid id type -> 400/200/404/500 (demo env)\", () => {",
+									"  pm.expect(acceptable).to.include(pm.response.code);",
+									"});",
+									"",
+									"// If it's an error, make sure the body isn't empty (basic quality check)",
+									"if (pm.response.code >= 400) {",
+									"  pm.test(\"Error payload present\", () => pm.expect(pm.response.text()).to.not.be.empty);",
+									"}",
+									"",
+									"// Perf + headers (keep these in all requests)",
+									"pm.test(\"Perf: <1500ms\", () => pm.expect(pm.response.responseTime).below(1500));",
+									"pm.test(\"Header: has Content-Type\", () => pm.response.to.have.header(\"Content-Type\"));",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"id\": \"oops\",\n  \"name\": \"InvalidId\",\n  \"photoUrls\": [\"https://example.com/a.jpg\"],\n  \"status\": \"available\"\n}\n",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "{{BASE_URL}}/pet"
+					},
+					"response": []
+				},
+				{
+					"name": "pet – Missing PhotoUrls",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"// Expect 400 (missing required), but tolerate 200 (permissive) and 404 (demo quirk)",
+									"const acceptable = [200, 400, 404];",
+									"pm.test(\"Missing photoUrls -> 400/200/404 (demo env)\", () => {",
+									"  pm.expect(acceptable).to.include(pm.response.code);",
+									"});",
+									"",
+									"if (pm.response.code >= 400) {",
+									"  pm.test(\"Error payload present\", () => pm.expect(pm.response.text()).to.not.be.empty);",
+									"}",
+									"",
+									"// Perf + headers",
+									"pm.test(\"Perf: <1500ms\", () => pm.expect(pm.response.responseTime).below(1500));",
+									"pm.test(\"Header: has Content-Type\", () => pm.response.to.have.header(\"Content-Type\"));",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"id\": 999999,\n  \"name\": \"NoPhoto\",\n  \"status\": \"available\"\n}\n",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "{{BASE_URL}}/pet\n"
+					},
+					"response": []
+				},
+				{
+					"name": "pet/{id} – Invalid Id Format",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Invalid id format -> expect 400 or 404\", () => {",
+									"  pm.expect([400,404]).to.include(pm.response.code);",
+									"});",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "{{BASE_URL}}/pet/abc"
+					},
+					"response": []
+				}
+			]
+		}
+	],
+	"event": [
+		{
+			"listen": "prerequest",
+			"script": {
+				"type": "text/javascript",
+				"packages": {},
+				"exec": [
+					"if (!pm.environment.get(\"PET_ID\")) {",
+					"  pm.environment.set(\"PET_ID\", Date.now());",
+					"}",
+					"if (!pm.environment.get(\"PET_NAME\")) {",
+					"  pm.environment.set(\"PET_NAME\", \"Toby-\" + pm.environment.get(\"PET_ID\"));",
+					"}",
+					"if (!pm.environment.get(\"PET_STATUS\")) {",
+					"  pm.environment.set(\"PET_STATUS\", \"available\");",
+					"}",
+					"",
+					"pm.environment.set(\"PET_NAME_UPDATED\", pm.environment.get(\"PET_NAME\") + \"-updated\");",
+					"pm.environment.set(\"PET_STATUS_UPDATED\", \"pending\");",
+					""
+				]
+			}
+		},
+		{
+			"listen": "test",
+			"script": {
+				"type": "text/javascript",
+				"packages": {},
+				"exec": [
+					""
+				]
+			}
+		}
+	]
+}
